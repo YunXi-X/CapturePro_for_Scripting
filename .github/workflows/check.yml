@@ -1,0 +1,31 @@
+name: CapturePro_for_Scripting
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Check the downloadable script against its source
+        run: |
+          unzip -q dist/CapturePro.scripting -d "$RUNNER_TEMP/bundled"
+          diff -r CapturePro "$RUNNER_TEMP/bundled"
+      - name: Test stitching and export
+        run: |
+          node --experimental-strip-types --test tests/*.test.mjs
+          node --experimental-strip-types tests/layouts.mjs --check
+      - name: Build the iPhone test bundle from source
+        run: |
+          mv dist "$RUNNER_TEMP/distribution"
+          node --experimental-strip-types tools/package-ios.mjs
+          unzip -q dist/CapturePro.scripting -d "$RUNNER_TEMP/rebuilt"
+          diff -r CapturePro "$RUNNER_TEMP/rebuilt"
